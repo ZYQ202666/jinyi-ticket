@@ -26,6 +26,10 @@
   .bar{display:flex; justify-content:space-between; align-items:center;
     font-size:12px; color:var(--muted); padding:0 2px 8px; border-bottom:1px solid var(--line);}
   .bar b{color:var(--seal); font-weight:700;}
+  .jump{display:flex; align-items:center; gap:8px; margin-top:12px;
+    font-size:12px; color:var(--muted);}
+  .jump select{flex:1; min-width:0; border:1px solid var(--line); background:#fff;
+    border-radius:8px; padding:9px 10px; font-size:13px; color:var(--ink); font-family:inherit;}
   .card{background:var(--card); border:1px solid var(--line); border-radius:12px;
     padding:22px 20px; margin-top:14px; box-shadow:0 6px 22px rgba(27,42,65,.05);}
   .tags{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;}
@@ -61,6 +65,8 @@
   .hint{font-size:12px; color:var(--muted); padding:0 2px;}
   .note{font-size:11px; color:#9AA0A6; margin-top:8px;}
   .actions{display:flex; gap:10px; margin-top:18px;}
+  .nav{display:flex; gap:10px; margin-top:10px;}
+  .nav .btn{flex:1; padding:11px 10px; font-size:13px;}
   .btn{flex:1; border:none; border-radius:9px; padding:13px 10px; font-size:14px;
     font-weight:700; cursor:pointer; font-family:inherit; transition:.15s;}
   .btn:active{transform:scale(.98);}
@@ -93,6 +99,7 @@
     <span id="qno">第 01 题 / 共 20 题</span>
     <span class="streak" id="streak">连胜 0</span>
   </div>
+  <div class="jump"><span>回看指定题</span><select id="jumpSel" aria-label="选择题目"></select></div>
 
   <div class="card">
     <div class="tags" id="tags"></div>
@@ -107,6 +114,9 @@
     </div>
     <div class="actions">
       <button class="btn primary" id="cardBtn" disabled>生成结果卡 PNG</button>
+    </div>
+    <div class="nav">
+      <button class="btn ghost" id="prevBtn">‹ 上一题</button>
       <button class="btn ghost" id="nextBtn">下一题 ›</button>
     </div>
   </div>
@@ -155,6 +165,7 @@ function render(){
   const q = QS[idx];
   chosen = null; cardDataUrl = '';
   $('qno').textContent = '第 ' + String(idx+1).padStart(2,'0') + ' 题 / 共 ' + QS.length + ' 题';
+  $('jumpSel').value = String(idx);
   $('streak').textContent = '连胜 ' + streak;
   $('tags').innerHTML = '<span class="tag">' + q.category + '</span><span class="tag country">' + q.country + '</span>';
   $('question').textContent = q.question;
@@ -296,9 +307,24 @@ $('dlBtn').onclick = () => {
   a.download = '今日一票-第' + String(idx+1).padStart(2,'0') + '题.png';
   a.click();
 };
+$('jumpSel').innerHTML = QS.map((q,i) =>
+  '<option value="' + i + '">' + String(i+1).padStart(2,'0') + ' · ' + q.id + ' · ' + q.category + ' · ' + q.question.slice(0,18) + '</option>'
+).join('');
+$('prevBtn').onclick = () => { idx = (idx - 1 + QS.length) % QS.length; render(); window.scrollTo({top:0,behavior:'smooth'}); };
 $('nextBtn').onclick = () => { idx = (idx+1) % QS.length; render(); window.scrollTo({top:0,behavior:'smooth'}); };
+$('jumpSel').onchange = () => { idx = parseInt($('jumpSel').value, 10) || 0; render(); window.scrollTo({top:0,behavior:'smooth'}); };
 
-idx = todayIndex();
+function startIndex(){
+  const p = new URLSearchParams(location.search).get('q');
+  if (p){
+    const byId = QS.findIndex(x => x.id.toLowerCase() === p.toLowerCase());
+    if (byId >= 0) return byId;
+    const n = parseInt(p, 10);
+    if (!isNaN(n) && n >= 1 && n <= QS.length) return n - 1;
+  }
+  return todayIndex();
+}
+idx = startIndex();
 render();
 </script>
 </body>
